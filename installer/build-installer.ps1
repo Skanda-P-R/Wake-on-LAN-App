@@ -19,6 +19,10 @@ $projectPath = Join-Path $repoRoot "src\WakeDashboard\WakeDashboard.csproj"
 $resolvedOut = [System.IO.Path]::GetFullPath($OutputDir)
 
 Write-Host "Publishing WakeDashboard (self-contained win-x64 single-file)..." -ForegroundColor Cyan
+if (Test-Path $resolvedOut) {
+    Get-ChildItem -Path $resolvedOut -Filter "*.pdb" -ErrorAction SilentlyContinue | Remove-Item -Force
+}
+
 dotnet publish $projectPath `
     -c Release `
     -r win-x64 `
@@ -26,6 +30,8 @@ dotnet publish $projectPath `
     -p:PublishSingleFile=true `
     -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:EnableCompressionInSingleFile=true `
+    -p:DebugType=none `
+    -p:DebugSymbols=false `
     -o $resolvedOut
 
 if ($LASTEXITCODE -ne 0) {

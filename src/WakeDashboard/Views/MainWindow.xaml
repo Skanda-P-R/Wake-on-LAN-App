@@ -1,0 +1,314 @@
+<Window x:Class="WakeDashboard.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Wake-on-LAN Dashboard"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="660"
+        MinWidth="580"
+        SizeToContent="Height"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgCanvasBrush}">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,18">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Refresh"
+                        Command="{Binding RefreshStatusCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,8,0" />
+                <Button Content="Settings"
+                        Click="OpenSettings_Click"
+                        Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+
+            <StackPanel>
+                <TextBlock Text="Wake-on-LAN Dashboard"
+                           FontSize="22"
+                           FontWeight="Bold" />
+                <TextBlock Text="{Binding LocalAdaptersSummary}"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="0,3,16,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Main Target PC Card -->
+        <Border Grid.Row="1"
+                Background="{StaticResource BgCardBrush}"
+                BorderBrush="{StaticResource BorderSubtleBrush}"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="22">
+            <StackPanel>
+                <!-- Card Top Bar: Device Name & Status Pill -->
+                <DockPanel Margin="0,0,0,14">
+                    <Border DockPanel.Dock="Right"
+                            Background="#0F172A"
+                            BorderBrush="{Binding PowerState, Converter={StaticResource StateToAccentBrush}}"
+                            BorderThickness="1"
+                            CornerRadius="14"
+                            Padding="12,5"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="9" Height="9"
+                                     Fill="{Binding PowerState, Converter={StaticResource StateToAccentBrush}}"
+                                     Margin="0,0,7,0"
+                                     VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding StatusTitle}"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel>
+                        <TextBlock Text="{Binding DeviceDisplayName}"
+                                   FontSize="19"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding StatusSubtitle}"
+                                   FontSize="13"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,14,0" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Telemetry / Identity Grid -->
+                <Border Background="{StaticResource BgCardSubtleBrush}"
+                        CornerRadius="10"
+                        Padding="14,12"
+                        Margin="0,0,0,18">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="HOSTNAME" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding HostnameDisplay}" FontSize="13.5" FontWeight="Medium" Margin="0,3,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="MAC ADDRESS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding MacAddressDisplay}" FontSize="13.5" FontWeight="Medium" Margin="0,3,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="IP / LATENCY" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock FontSize="13.5" FontWeight="Medium" Margin="0,3,0,0">
+                                <Run Text="{Binding ResolvedIpText, Mode=OneWay}" />
+                                <Run Text=" (" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <Run Text="{Binding LatencyText, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                <Run Text=")" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </TextBlock>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="#0F172A" CornerRadius="6" Padding="8,4" Margin="0,0,6,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="{Binding SmbReady, Converter={StaticResource BoolToStatusBrush}}" Margin="0,0,5,0" />
+                                    <TextBlock Text="SMB 445" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="#0F172A" CornerRadius="6" Padding="8,4">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="{Binding RdpReady, Converter={StaticResource BoolToStatusBrush}}" Margin="0,0,5,0" />
+                                    <TextBlock Text="RDP 3389" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Setup Prompt if MAC not set -->
+                <Border Visibility="{Binding NeedsMacSetup, Converter={StaticResource BoolToVisibility}}"
+                        Background="#2A1D12"
+                        BorderBrush="#B45309"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,10"
+                        Margin="0,0,0,14">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right"
+                                Content="Import Config..."
+                                Click="ImportConfig_Click"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Margin="10,0,0,0" />
+                        <TextBlock Text="MAC address is not configured yet. Import windows-pc-config.json or enter it in Settings."
+                                   Foreground="#FCD34D"
+                                   FontSize="12.5"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <!-- Error Banner -->
+                <Border Visibility="{Binding HasActionError, Converter={StaticResource BoolToVisibility}}"
+                        Background="#2C1418"
+                        BorderBrush="#DC2626"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,10"
+                        Margin="0,0,0,14">
+                    <TextBlock Text="{Binding ActionErrorMessage}"
+                               Foreground="#FCA5A5"
+                               FontSize="12.5"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <!-- STATE 1: Offline / Failed -> Turn On PC Button -->
+                <StackPanel Visibility="{Binding IsOfflineOrFailed, Converter={StaticResource BoolToVisibility}}">
+                    <Button Command="{Binding TurnOnCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Stretch">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7E8;" FontFamily="Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock Text="Turn On PC" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- STATE 2: Checking -->
+                <StackPanel Visibility="{Binding IsChecking, Converter={StaticResource BoolToVisibility}}"
+                            Margin="0,4,0,0">
+                    <ProgressBar IsIndeterminate="True" Height="6" Background="#0F172A" Foreground="#38BDF8" />
+                </StackPanel>
+
+                <!-- STATE 3: Waking / Booting -> Progress & Cancel -->
+                <StackPanel Visibility="{Binding IsWakingOrBooting, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}"
+                                 Maximum="100"
+                                 Height="8"
+                                 Background="#0F172A"
+                                 Foreground="{Binding PowerState, Converter={StaticResource StateToAccentBrush}}"
+                                 Margin="0,0,0,12" />
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right"
+                                Content="Cancel"
+                                Command="{Binding CancelWakeCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                        <TextBlock VerticalAlignment="Center"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   FontSize="12.5"
+                                   Text="Sending multi-adapter Magic Packets and verifying boot readiness..." />
+                    </DockPanel>
+                </StackPanel>
+
+                <!-- STATE 4: Turned On -> 2 Requested Action Options -->
+                <StackPanel Visibility="{Binding IsTurnedOn, Converter={StaticResource BoolToVisibility}}">
+                    <Border Background="#10291D"
+                            BorderBrush="#16A34A"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="12,9"
+                            Margin="0,0,0,14">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Content="Credentials..."
+                                    Command="{Binding OpenCredentialManagerCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    ToolTip="Open Windows Credential Manager to save login for \\windows-pc" />
+                            <TextBlock VerticalAlignment="Center"
+                                       Foreground="#86EFAC"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Text="Turned On — Choose how to connect:" />
+                        </DockPanel>
+                    </Border>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Option 1: Open File Manager in Network (\\windows-pc) -->
+                        <Button Grid.Column="0"
+                                Command="{Binding OpenNetworkFilesCommand}"
+                                Style="{StaticResource ActionTileButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Background="#1E3A8A" CornerRadius="8" Width="40" Height="40" Margin="0,0,12,0">
+                                    <TextBlock Text="&#xE8B7;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="18"
+                                               Foreground="#93C5FD"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Open File Manager" FontSize="14.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding UncPathDisplay}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Option 2: Remote Connection -->
+                        <Button Grid.Column="2"
+                                Command="{Binding OpenRemoteConnectionCommand}"
+                                Style="{StaticResource ActionTileButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Background="#14532D" CornerRadius="8" Width="40" Height="40" Margin="0,0,12,0">
+                                    <TextBlock Text="&#xE8AF;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="18"
+                                               Foreground="#86EFAC"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Remote Connection" FontSize="14.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="Windows Remote Desktop (RDP)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Diagnostics Toggle Bar -->
+        <DockPanel Grid.Row="2" Margin="0,14,0,0">
+            <Button DockPanel.Dock="Left"
+                    Content="Activity &amp; Packet Log"
+                    Command="{Binding ToggleLogsCommand}"
+                    Style="{StaticResource SecondaryButtonStyle}" />
+            <Button DockPanel.Dock="Right"
+                    Content="Clear"
+                    Command="{Binding ClearLogsCommand}"
+                    Visibility="{Binding ShowLogs, Converter={StaticResource BoolToVisibility}}"
+                    Style="{StaticResource SecondaryButtonStyle}" />
+            <TextBlock Text="" />
+        </DockPanel>
+
+        <!-- Collapsible Diagnostics Log -->
+        <Border Grid.Row="3"
+                Visibility="{Binding ShowLogs, Converter={StaticResource BoolToVisibility}}"
+                Background="{StaticResource BgCardSubtleBrush}"
+                BorderBrush="{StaticResource BorderSubtleBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="10"
+                Margin="0,10,0,0"
+                Height="155">
+            <ListBox ItemsSource="{Binding Logs}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Foreground="{StaticResource TextSecondaryBrush}"
+                     FontFamily="Cascadia Mono, Consolas, monospace"
+                     FontSize="11.5" />
+        </Border>
+    </Grid>
+</Window>

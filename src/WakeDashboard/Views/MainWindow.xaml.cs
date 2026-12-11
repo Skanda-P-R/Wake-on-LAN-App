@@ -26,6 +26,17 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         _settingsService = settingsService;
         _networkInterfaceService = networkInterfaceService;
+        _viewModel.ConfirmShutdownPrompt = host =>
+        {
+            var res = System.Windows.MessageBox.Show(
+                this,
+                $"Are you sure you want to shut down {host}?\n\nAny unsaved work on {host} may be lost.",
+                "Confirm Remote Shutdown",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            return (res == MessageBoxResult.Yes, false);
+        };
         DataContext = _viewModel;
         SourceInitialized += MainWindow_SourceInitialized;
     }

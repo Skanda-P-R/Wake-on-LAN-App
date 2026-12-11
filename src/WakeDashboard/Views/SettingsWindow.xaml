@@ -121,10 +121,36 @@
                               Padding="8,6" />
                 </StackPanel>
 
-                <!-- Remote Desktop & Behavior -->
+                <!-- Remote Desktop & Shutdown -->
                 <StackPanel Margin="0,0,0,12">
                     <TextBlock Text="Remote Desktop Username (Optional)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
                     <TextBox Text="{Binding RemoteUsername, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Remote Shutdown Method" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                        <ComboBox ItemsSource="{Binding ShutdownMethodOptions}"
+                                  SelectedItem="{Binding SelectedShutdownMethod}"
+                                  DisplayMemberPath="DisplayName"
+                                  Padding="8,6" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Agent Port" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding ShutdownPort, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="Shutdown Agent Token (Auto-imported from windows-pc-config.json)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBox Text="{Binding ShutdownToken, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
                 <StackPanel>

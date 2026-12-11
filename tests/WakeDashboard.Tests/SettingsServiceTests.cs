@@ -45,7 +45,9 @@ public sealed class SettingsServiceTests : IDisposable
               "macAddress": "AA-BB-CC-DD-EE-FF",
               "lastKnownIp": "192.168.1.50",
               "subnetMask": "255.255.255.0",
-              "broadcastAddress": "192.168.1.255"
+              "broadcastAddress": "192.168.1.255",
+              "shutdownPort": 9876,
+              "shutdownToken": "sample-import-token"
             }
             """);
 
@@ -61,6 +63,9 @@ public sealed class SettingsServiceTests : IDisposable
 
         Assert.Equal("AA-BB-CC-DD-EE-FF", merged.MacAddress);
         Assert.Equal("192.168.1.255", merged.BroadcastAddress);
+        Assert.Equal(9876, merged.ShutdownPort);
+        Assert.Equal("sample-import-token", merged.ShutdownToken);
+        Assert.Equal(ShutdownMethod.Agent, merged.ShutdownMode);
         Assert.Equal(15, merged.MaxRetryAttempts);
         Assert.Equal("testuser", merged.RemoteUsername);
         Assert.False(merged.RdpFullscreen);

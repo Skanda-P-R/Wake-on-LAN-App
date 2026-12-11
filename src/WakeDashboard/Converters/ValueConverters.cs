@@ -26,11 +26,12 @@ public sealed class BoolToVisibilityConverter : IValueConverter
 
 public sealed class StateToAccentBrushConverter : IValueConverter
 {
-    private static readonly Brush TurnedOnBrush = new SolidColorBrush(Color.FromRgb(34, 197, 94));   // Green
-    private static readonly Brush WakingBrush = new SolidColorBrush(Color.FromRgb(245, 158, 11));   // Amber
-    private static readonly Brush BootingBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248));  // Sky Blue
-    private static readonly Brush FailedBrush = new SolidColorBrush(Color.FromRgb(239, 68, 68));    // Red
-    private static readonly Brush OfflineBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184)); // Slate
+    private static readonly Brush TurnedOnBrush = new SolidColorBrush(Color.FromRgb(34, 197, 94));     // Green
+    private static readonly Brush WakingBrush = new SolidColorBrush(Color.FromRgb(245, 158, 11));     // Amber
+    private static readonly Brush BootingBrush = new SolidColorBrush(Color.FromRgb(56, 189, 248));    // Sky Blue
+    private static readonly Brush ShuttingDownBrush = new SolidColorBrush(Color.FromRgb(249, 115, 22)); // Orange
+    private static readonly Brush FailedBrush = new SolidColorBrush(Color.FromRgb(239, 68, 68));      // Red
+    private static readonly Brush OfflineBrush = new SolidColorBrush(Color.FromRgb(148, 163, 184));   // Slate
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
         value is DevicePowerState state
@@ -39,6 +40,7 @@ public sealed class StateToAccentBrushConverter : IValueConverter
                 DevicePowerState.TurnedOn => TurnedOnBrush,
                 DevicePowerState.Waking => WakingBrush,
                 DevicePowerState.Booting => BootingBrush,
+                DevicePowerState.ShuttingDown => ShuttingDownBrush,
                 DevicePowerState.Failed => FailedBrush,
                 _ => OfflineBrush
             }

@@ -77,6 +77,12 @@ public sealed class SettingsService
         if (!string.IsNullOrWhiteSpace(imported.BroadcastAddress)) merged.BroadcastAddress = imported.BroadcastAddress;
         if (imported.SmbPort > 0) merged.SmbPort = imported.SmbPort;
         if (imported.RdpPort > 0) merged.RdpPort = imported.RdpPort;
+        if (imported.ShutdownPort > 0) merged.ShutdownPort = imported.ShutdownPort;
+        if (!string.IsNullOrWhiteSpace(imported.ShutdownToken))
+        {
+            merged.ShutdownToken = imported.ShutdownToken;
+            merged.ShutdownMode = ShutdownMethod.Agent;
+        }
 
         return merged;
     }

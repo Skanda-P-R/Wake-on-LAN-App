@@ -1,6 +1,6 @@
 # Wake-on-LAN Dashboard
 
-A reliable Windows 11 desktop dashboard to wake your Windows 10 PC (`windows-pc`) over the local network, automatically retry until online, confirm service readiness, and provide one-click **Open Network Files (`\\windows-pc`)** and **Remote Connection** actions.
+A native Windows 11 desktop dashboard to wake your Windows 10 PC (`windows-pc`) over the local network, automatically retry until online, confirm service readiness, provide one-click **Open Network Files (`\\windows-pc`)** and **Remote Connection** actions, and remotely **Shutdown PC** cleanly without logging in via RDP.
 
 ## Why `.bat` Wake-on-LAN Scripts Fail Intermittently (and How This App Fixes It)
 
@@ -22,7 +22,7 @@ A reliable Windows 11 desktop dashboard to wake your Windows 10 PC (`windows-pc`
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\scripts\Configure-TargetPC.ps1
    ```
-   This disables Fast Startup, configures NIC Wake-on-LAN & disables power-saving flags that drop Magic Packets, verifies Private network profile + SMB/RDP firewall rules, and exports `windows-pc-config.json`.
+   This disables Fast Startup, configures NIC Wake-on-LAN & disables power-saving flags that drop Magic Packets, verifies Private network profile + SMB/RDP firewall rules, installs the HMAC-authenticated `WakeDashboardShutdownAgent` Scheduled Task (`scripts/WakeAgent.ps1`, TCP port `9876`, Private LocalSubnet only), and exports `windows-pc-config.json`.
 
 ### Step 2: Install & Run on the Windows 11 PC
 
@@ -32,6 +32,7 @@ A reliable Windows 11 desktop dashboard to wake your Windows 10 PC (`windows-pc`
 4. Click **Turn On PC** whenever you want to wake `windows-pc`. Once booted, click:
    - **Open Network Files (`\\windows-pc`)** -> opens Windows File Explorer directly to `\\windows-pc`.
    - **Remote Connection** -> launches Windows Remote Desktop (`mstsc.exe`) to `windows-pc`.
+   - **Shutdown PC** -> prompts for confirmation and sends a signed shutdown command to `windows-pc`.
 
 ---
 

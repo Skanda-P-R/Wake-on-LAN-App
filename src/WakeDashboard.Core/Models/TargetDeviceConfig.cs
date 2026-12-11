@@ -2,6 +2,12 @@ using System.Text.Json.Serialization;
 
 namespace WakeDashboard.Core.Models;
 
+public enum ShutdownMethod
+{
+    Agent,
+    WindowsRpc
+}
+
 public sealed class TargetDeviceConfig
 {
     [JsonPropertyName("name")]
@@ -27,6 +33,16 @@ public sealed class TargetDeviceConfig
 
     [JsonPropertyName("rdpPort")]
     public int RdpPort { get; set; } = 3389;
+
+    [JsonPropertyName("shutdownMode")]
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public ShutdownMethod ShutdownMode { get; set; } = ShutdownMethod.Agent;
+
+    [JsonPropertyName("shutdownPort")]
+    public int ShutdownPort { get; set; } = 9876;
+
+    [JsonPropertyName("shutdownToken")]
+    public string ShutdownToken { get; set; } = string.Empty;
 
     [JsonPropertyName("maxRetryAttempts")]
     public int MaxRetryAttempts { get; set; } = 12;
@@ -65,6 +81,8 @@ public sealed class TargetDeviceConfig
         SubnetMask = "255.255.255.0",
         SmbPort = 445,
         RdpPort = 3389,
+        ShutdownMode = ShutdownMethod.Agent,
+        ShutdownPort = 9876,
         MaxRetryAttempts = 12,
         RetryIntervalSeconds = 5,
         BootServiceTimeoutSeconds = 60,

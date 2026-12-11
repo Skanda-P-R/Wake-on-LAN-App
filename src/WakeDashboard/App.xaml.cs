@@ -60,13 +60,15 @@ public partial class App : System.Windows.Application
         var probeService = new HostProbeService();
         var orchestrator = new WakeOrchestrator(wolSender, probeService);
         var launcherService = new LauncherService();
+        var shutdownService = new RemoteShutdownService();
 
         _mainViewModel = new MainViewModel(
             settingsService,
             networkInterfaceService,
             probeService,
             orchestrator,
-            launcherService);
+            launcherService,
+            shutdownService);
 
         _mainWindow = new MainWindow(_mainViewModel, settingsService, networkInterfaceService);
         _mainWindow.Closing += MainWindow_Closing;
@@ -115,6 +117,11 @@ public partial class App : System.Windows.Application
         menu.Items.Add("Turn On PC", null, (_, _) => Dispatcher.Invoke(() => _mainViewModel?.TurnOnCommand.Execute(null)));
         menu.Items.Add("Open File Manager (\\\\windows-pc)", null, (_, _) => Dispatcher.Invoke(() => _mainViewModel?.OpenNetworkFilesCommand.Execute(null)));
         menu.Items.Add("Remote Connection", null, (_, _) => Dispatcher.Invoke(() => _mainViewModel?.OpenRemoteConnectionCommand.Execute(null)));
+        menu.Items.Add("Shutdown PC", null, (_, _) => Dispatcher.Invoke(() =>
+        {
+            ShowMainWindow();
+            _mainViewModel?.ShutdownCommand.Execute(null);
+        }));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Dispatcher.Invoke(ExitApplication));
 

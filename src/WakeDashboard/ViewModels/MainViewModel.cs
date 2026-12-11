@@ -14,6 +14,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private readonly IHostProbeService _probeService;
     private readonly WakeOrchestrator _orchestrator;
     private readonly ILauncherService _launcherService;
+    private readonly IRemoteShutdownService _shutdownService;
 
     private CancellationTokenSource? _wakeCts;
     private CancellationTokenSource? _monitorCts;
@@ -34,22 +35,25 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         INetworkInterfaceService networkInterfaceService,
         IHostProbeService probeService,
         WakeOrchestrator orchestrator,
-        ILauncherService launcherService)
+        ILauncherService launcherService,
+        IRemoteShutdownService shutdownService)
     {
         _settingsService = settingsService;
         _networkInterfaceService = networkInterfaceService;
         _probeService = probeService;
         _orchestrator = orchestrator;
         _launcherService = launcherService;
+        _shutdownService = shutdownService;
 
         _config = _settingsService.Load();
         _maxAttempts = Math.Max(1, _config.MaxRetryAttempts);
 
-        TurnOnCommand = new AsyncRelayCommand(TurnOnAsync, () => !IsWakingOrBooting);
+        TurnOnCommand = new AsyncRelayCommand(TurnOnAsync, () => !IsBusyTransition);
         CancelWakeCommand = new RelayCommand(CancelWake, () => IsWakingOrBooting);
-        RefreshStatusCommand = new AsyncRelayCommand(RefreshProbeAsync, () => !IsWakingOrBooting);
+        RefreshStatusCommand = new AsyncRelayCommand(RefreshProbeAsync, () => !IsBusyTransition);
         OpenNetworkFilesCommand = new RelayCommand(OpenNetworkFiles, () => IsTurnedOn);
         OpenRemoteConnectionCommand = new RelayCommand(OpenRemoteConnection, () => IsTurnedOn);
+        ShutdownCommand = new AsyncRelayCommand(ShutdownAsync, () => IsTurnedOn);
         OpenCredentialManagerCommand = new RelayCommand(OpenCredentialManager);
         ToggleLogsCommand = new RelayCommand(() => ShowLogs = !ShowLogs);
         ClearLogsCommand = new RelayCommand(() => Logs.Clear());
@@ -57,6 +61,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Action<string, string>? WakeCompletedNotificationRequested;
+    public Func<string, (bool Confirmed, bool Force)>? ConfirmShutdownPrompt { get; set; }
 
     public ObservableCollection<string> Logs { get; } = [];
 
@@ -91,6 +96,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsOfflineOrFailed));
             OnPropertyChanged(nameof(IsWakingOrBooting));
+            OnPropertyChanged(nameof(IsShuttingDown));
+            OnPropertyChanged(nameof(IsBusyTransition));
             OnPropertyChanged(nameof(IsTurnedOn));
             OnPropertyChanged(nameof(IsFailed));
             OnPropertyChanged(nameof(IsChecking));
@@ -99,12 +106,15 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             RefreshStatusCommand.RaiseCanExecuteChanged();
             OpenNetworkFilesCommand.RaiseCanExecuteChanged();
             OpenRemoteConnectionCommand.RaiseCanExecuteChanged();
+            ShutdownCommand.RaiseCanExecuteChanged();
         }
     }
 
     public bool IsChecking => _powerState == DevicePowerState.Checking;
     public bool IsOfflineOrFailed => _powerState is DevicePowerState.Offline or DevicePowerState.Failed;
     public bool IsWakingOrBooting => _powerState is DevicePowerState.Waking or DevicePowerState.Booting;
+    public bool IsShuttingDown => _powerState == DevicePowerState.ShuttingDown;
+    public bool IsBusyTransition => IsWakingOrBooting || IsShuttingDown;
     public bool IsTurnedOn => _powerState == DevicePowerState.TurnedOn;
     public bool IsFailed => _powerState == DevicePowerState.Failed;
 
@@ -175,6 +185,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     public AsyncRelayCommand RefreshStatusCommand { get; }
     public RelayCommand OpenNetworkFilesCommand { get; }
     public RelayCommand OpenRemoteConnectionCommand { get; }
+    public AsyncRelayCommand ShutdownCommand { get; }
     public RelayCommand OpenCredentialManagerCommand { get; }
     public RelayCommand ToggleLogsCommand { get; }
     public RelayCommand ClearLogsCommand { get; }
@@ -232,7 +243,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
             {
-                if (!IsWakingOrBooting)
+                if (!IsBusyTransition)
                 {
                     await RefreshProbeAsync().ConfigureAwait(false);
                 }
@@ -246,7 +257,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     public async Task RefreshProbeAsync()
     {
-        if (IsWakingOrBooting)
+        if (IsBusyTransition)
         {
             return;
         }
@@ -440,6 +451,69 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             ActionErrorMessage = $"Could not launch Remote Connection: {ex.Message}";
             AppendLog(new WakeAttemptLog(DateTimeOffset.Now, "ERROR", ActionErrorMessage));
         }
+    }
+
+    public async Task ShutdownAsync()
+    {
+        ActionErrorMessage = null;
+
+        var force = false;
+        if (ConfirmShutdownPrompt is not null)
+        {
+            var confirmation = ConfirmShutdownPrompt(_config.Hostname);
+            if (!confirmation.Confirmed)
+            {
+                return;
+            }
+            force = confirmation.Force;
+        }
+
+        PowerState = DevicePowerState.ShuttingDown;
+        StatusTitle = "Shutting Down...";
+        StatusSubtitle = $"Sending shutdown request to {_config.Hostname}...";
+        AppendLog(new WakeAttemptLog(DateTimeOffset.Now, "INFO", $"Sending remote shutdown request ({_config.ShutdownMode}) to {_config.Hostname}..."));
+
+        var result = await _shutdownService.SendShutdownAsync(_config, _latestProbe?.ResolvedIp, force).ConfigureAwait(false);
+        if (!result.Success)
+        {
+            RunOnUiThread(() =>
+            {
+                ActionErrorMessage = result.Message;
+                AppendLog(new WakeAttemptLog(DateTimeOffset.Now, "ERROR", result.Message));
+                PowerState = DevicePowerState.TurnedOn;
+                StatusTitle = "Turned On";
+                StatusSubtitle = "Shutdown command failed — see error message above.";
+            });
+            return;
+        }
+
+        RunOnUiThread(() =>
+        {
+            StatusSubtitle = "Shutdown initiated. Waiting for PC to power off...";
+            AppendLog(new WakeAttemptLog(DateTimeOffset.Now, "INFO", result.Message));
+        });
+
+        // Poll up to 45 seconds for the PC to go offline
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(45);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            var probe = await _probeService.ProbeAsync(_config).ConfigureAwait(false);
+            if (!probe.IsNetworkReachable)
+            {
+                RunOnUiThread(() =>
+                {
+                    ApplyProbeSnapshot(probe);
+                    AppendLog(new WakeAttemptLog(DateTimeOffset.Now, "INFO", $"{_config.Hostname} is now offline."));
+                    WakeCompletedNotificationRequested?.Invoke(
+                        $"{DeviceDisplayName} is Offline",
+                        "Remote shutdown completed.");
+                });
+                return;
+            }
+        }
+
+        await RefreshProbeAsync().ConfigureAwait(false);
     }
 
     private void OpenCredentialManager()

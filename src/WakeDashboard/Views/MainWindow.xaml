@@ -206,7 +206,15 @@
                     </DockPanel>
                 </StackPanel>
 
-                <!-- STATE 4: Turned On -> 2 Requested Action Options -->
+                <!-- STATE 3B: Shutting Down -->
+                <StackPanel Visibility="{Binding IsShuttingDown, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar IsIndeterminate="True" Height="8" Background="#0F172A" Foreground="#F97316" Margin="0,0,0,10" />
+                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}"
+                               FontSize="12.5"
+                               Text="Sending shutdown command and waiting for the PC to power off..." />
+                </StackPanel>
+
+                <!-- STATE 4: Turned On -> 2 Requested Action Options + Shutdown -->
                 <StackPanel Visibility="{Binding IsTurnedOn, Converter={StaticResource BoolToVisibility}}">
                     <Border Background="#10291D"
                             BorderBrush="#16A34A"
@@ -275,6 +283,16 @@
                             </StackPanel>
                         </Button>
                     </Grid>
+
+                    <Button Command="{Binding ShutdownCommand}"
+                            Style="{StaticResource DangerButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Margin="0,12,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7E8;" FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="Shutdown PC" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </StackPanel>
         </Border>

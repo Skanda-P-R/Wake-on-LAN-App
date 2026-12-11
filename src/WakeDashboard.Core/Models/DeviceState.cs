@@ -7,6 +7,7 @@ public enum DevicePowerState
     Waking,
     Booting,
     TurnedOn,
+    ShuttingDown,
     Failed
 }
 

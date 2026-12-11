@@ -7,6 +7,7 @@ using WakeDashboard.Core.Services;
 namespace WakeDashboard.ViewModels;
 
 public sealed record AdapterOption(string? Id, string DisplayName);
+public sealed record ShutdownMethodOption(ShutdownMethod Method, string DisplayName);
 
 public sealed class SettingsViewModel : INotifyPropertyChanged
 {
@@ -26,6 +27,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private bool _minimizeToTray;
     private bool _startWithWindows;
     private AdapterOption _selectedAdapter;
+    private ShutdownMethodOption _selectedShutdownMethod;
+    private int _shutdownPort;
+    private string _shutdownToken;
     private string? _validationError;
 
     public SettingsViewModel(
@@ -49,6 +53,16 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         _remoteUsername = currentConfig.RemoteUsername;
         _minimizeToTray = currentConfig.MinimizeToTray;
         _startWithWindows = currentConfig.StartWithWindows;
+        _shutdownPort = currentConfig.ShutdownPort > 0 ? currentConfig.ShutdownPort : 9876;
+        _shutdownToken = currentConfig.ShutdownToken;
+
+        ShutdownMethodOptions =
+        [
+            new ShutdownMethodOption(ShutdownMethod.Agent, "WakeDashboard Agent (Recommended, port 9876)"),
+            new ShutdownMethodOption(ShutdownMethod.WindowsRpc, "Windows RPC (shutdown.exe /m)")
+        ];
+        _selectedShutdownMethod = ShutdownMethodOptions.FirstOrDefault(o => o.Method == currentConfig.ShutdownMode)
+            ?? ShutdownMethodOptions[0];
 
         var options = new List<AdapterOption>
         {
@@ -69,6 +83,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public IReadOnlyList<AdapterOption> AdapterOptions { get; }
+    public IReadOnlyList<ShutdownMethodOption> ShutdownMethodOptions { get; }
 
     public string Name { get => _name; set { _name = value; OnPropertyChanged(); } }
     public string Hostname { get => _hostname; set { _hostname = value; OnPropertyChanged(); } }
@@ -89,6 +104,15 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         get => _selectedAdapter;
         set { _selectedAdapter = value; OnPropertyChanged(); }
     }
+
+    public ShutdownMethodOption SelectedShutdownMethod
+    {
+        get => _selectedShutdownMethod;
+        set { _selectedShutdownMethod = value; OnPropertyChanged(); }
+    }
+
+    public int ShutdownPort { get => _shutdownPort; set { _shutdownPort = value; OnPropertyChanged(); } }
+    public string ShutdownToken { get => _shutdownToken; set { _shutdownToken = value; OnPropertyChanged(); } }
 
     public string? ValidationError
     {
@@ -114,6 +138,12 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             LastKnownIp = merged.LastKnownIp;
             SubnetMask = merged.SubnetMask;
             BroadcastAddress = merged.BroadcastAddress;
+            if (merged.ShutdownPort > 0) ShutdownPort = merged.ShutdownPort;
+            if (!string.IsNullOrWhiteSpace(merged.ShutdownToken))
+            {
+                ShutdownToken = merged.ShutdownToken;
+                SelectedShutdownMethod = ShutdownMethodOptions[0];
+            }
             ValidationError = null;
             return true;
         }
@@ -183,6 +213,9 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
             BroadcastAddress = BroadcastAddress.Trim(),
             SmbPort = 445,
             RdpPort = 3389,
+            ShutdownMode = SelectedShutdownMethod.Method,
+            ShutdownPort = Math.Clamp(ShutdownPort, 1, 65535),
+            ShutdownToken = ShutdownToken.Trim(),
             MaxRetryAttempts = Math.Clamp(MaxRetryAttempts, 1, 60),
             RetryIntervalSeconds = Math.Clamp(RetryIntervalSeconds, 2, 30),
             BootServiceTimeoutSeconds = Math.Clamp(BootServiceTimeoutSeconds, 10, 180),
